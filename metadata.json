@@ -1,0 +1,7 @@
+{
+  "name": "LuxeThread - Premium E-Commerce",
+  "description": "A modern, responsive e-commerce application featuring a full product catalog, shopping cart, user dashboard, admin analytics, and an AI-powered fashion stylist assistant.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

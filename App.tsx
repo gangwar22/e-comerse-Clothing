@@ -13,8 +13,8 @@ import { Login } from './pages/Login';
 
 const App: React.FC = () => {
   return (
-    <AppProvider>
-      <HashRouter>
+    <HashRouter>
+      <AppProvider>
         <Routes>
           <Route path="/" element={<Layout />}>
             <Route index element={<Home />} />
@@ -28,8 +28,8 @@ const App: React.FC = () => {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
-      </HashRouter>
-    </AppProvider>
+      </AppProvider>
+    </HashRouter>
   );
 };
 

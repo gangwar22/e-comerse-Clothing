@@ -1,110 +1,146 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { Navigate } from 'react-router-dom';
-import { User, MapPin, Package, LogOut, Menu, X, ChevronRight } from 'lucide-react';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { User, MapPin, Package, LogOut, Menu, X, ChevronRight, LayoutDashboard, Heart } from 'lucide-react';
 import { ProfileView } from '../components/dashboard/ProfileView';
 import { AddressView } from '../components/dashboard/AddressView';
 import { OrdersView } from '../components/dashboard/OrdersView';
+import { WishlistView } from '../components/dashboard/WishlistView';
 import { motion, AnimatePresence } from 'framer-motion';
 
-type Tab = 'profile' | 'addresses' | 'orders';
+type Tab = 'profile' | 'addresses' | 'orders' | 'wishlist';
 
 export const Dashboard: React.FC = () => {
   const { user, logout } = useApp();
-  const [activeTab, setActiveTab] = useState<Tab>('profile');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    const tab = searchParams.get('tab');
+    if (tab === 'wishlist' || tab === 'orders' || tab === 'addresses') {
+      return tab as Tab;
+    }
+    return 'profile';
+  });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && (tab === 'wishlist' || tab === 'orders' || tab === 'addresses' || tab === 'profile')) {
+      setActiveTab(tab as Tab);
+    }
+  }, [searchParams]);
 
   if (!user) return <Navigate to="/login" />;
 
   const menuItems = [
-    { id: 'profile', label: 'My Profile', icon: User },
-    { id: 'addresses', label: 'My Addresses', icon: MapPin },
-    { id: 'orders', label: 'My Orders', icon: Package },
+    { id: 'profile', label: 'Profile Details', icon: User },
+    { id: 'orders', label: 'Orders & Returns', icon: Package },
+    { id: 'addresses', label: 'Saved Addresses', icon: MapPin },
+    { id: 'wishlist', label: 'My Wishlist', icon: Heart },
   ];
 
-  const renderContent = () => {
-    switch (activeTab) {
-      case 'profile': return <ProfileView />;
-      case 'addresses': return <AddressView />;
-      case 'orders': return <OrdersView />;
-      default: return <ProfileView />;
-    }
-  };
+  const SidebarContent = () => (
+    <>
+       <div className="p-8 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-br from-indigo-50 to-white dark:from-gray-800 dark:to-gray-900">
+          <div className="flex flex-col items-center text-center">
+            <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-white dark:border-gray-700 shadow-md mb-4">
+              {user.profileImage ? (
+                <img src={user.profileImage} alt="User" className="w-full h-full object-cover" loading="lazy" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-indigo-100 dark:bg-gray-600 text-indigo-500 dark:text-gray-300">
+                  <User className="w-10 h-10" />
+                </div>
+              )}
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white">{user.name}</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{user.email}</p>
+          </div>
+       </div>
+
+       <div className="p-4 space-y-2">
+         {menuItems.map((item) => (
+           <button
+             key={item.id}
+             onClick={() => { setActiveTab(item.id as Tab); setIsSidebarOpen(false); }}
+             className={`w-full flex items-center justify-between px-5 py-4 rounded-xl text-left transition-all duration-200 group ${
+               activeTab === item.id 
+                 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-none' 
+                 : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+             }`}
+           >
+             <div className="flex items-center">
+               <item.icon className={`w-5 h-5 mr-4 ${activeTab === item.id ? 'text-indigo-200' : 'text-gray-400 dark:text-gray-500 group-hover:text-indigo-600'}`} />
+               <span className="font-bold text-sm">{item.label}</span>
+             </div>
+             {activeTab === item.id && <ChevronRight className="w-4 h-4 text-indigo-200" />}
+           </button>
+         ))}
+         
+         <div className="pt-6 mt-6 border-t border-gray-100 dark:border-gray-700">
+           <button
+             onClick={logout}
+             className="w-full flex items-center px-5 py-3 rounded-xl text-sm font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+           >
+             <LogOut className="w-5 h-5 mr-4" />
+             Sign Out
+           </button>
+         </div>
+       </div>
+    </>
+  );
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Mobile Header for Sidebar Toggle */}
-      <div className="lg:hidden bg-white border-b p-4 flex justify-between items-center sticky top-16 z-30">
-        <span className="font-bold text-gray-800">Dashboard Menu</span>
-        <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 bg-gray-100 rounded-md">
-           {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pb-20">
+      <div className="bg-indigo-600 dark:bg-indigo-900 h-60 w-full absolute top-0 left-0 z-0">
+         <div className="container mx-auto px-4 sm:px-6 lg:px-12 max-w-[1600px] h-full flex flex-col justify-center">
+            <h1 className="text-3xl font-bold text-white mb-2">My Dashboard</h1>
+            <p className="text-indigo-100">Manage your account, orders and wishlist.</p>
+         </div>
+      </div>
+
+      <div className="lg:hidden bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex justify-between items-center sticky top-20 z-30 shadow-sm relative mt-20 rounded-t-xl mx-4">
+        <div className="flex items-center space-x-2">
+           <LayoutDashboard className="text-indigo-600 dark:text-indigo-400 w-5 h-5" />
+           <span className="font-bold text-gray-800 dark:text-white">Menu</span>
+        </div>
+        <button onClick={() => setIsSidebarOpen(true)} className="p-2 bg-gray-100 dark:bg-gray-700 rounded-md">
+           <Menu className="w-5 h-5" />
         </button>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-12 max-w-[1600px] relative z-10 pt-32 lg:pt-40">
         <div className="flex flex-col lg:flex-row gap-8">
           
-          {/* Sidebar */}
-          <aside className={`
-            lg:w-72 flex-shrink-0 space-y-2
-            ${isSidebarOpen ? 'block' : 'hidden lg:block'}
-          `}>
-             {/* User Welcome Card */}
-             <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 mb-6 flex items-center space-x-4">
-                <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-200">
-                  {user.profileImage ? (
-                    <img src={user.profileImage} alt="User" className="w-full h-full object-cover" />
-                  ) : (
-                    <User className="w-full h-full p-2 text-gray-400" />
-                  )}
-                </div>
-                <div className="overflow-hidden">
-                   <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">Hello,</p>
-                   <p className="font-bold text-gray-900 truncate">{user.name}</p>
-                </div>
-             </div>
-
-             {/* Navigation */}
-             <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-               {menuItems.map((item) => (
-                 <button
-                   key={item.id}
-                   onClick={() => { setActiveTab(item.id as Tab); setIsSidebarOpen(false); }}
-                   className={`w-full flex items-center justify-between px-6 py-4 text-sm font-medium transition-all duration-200 ${
-                     activeTab === item.id 
-                       ? 'bg-indigo-50 text-indigo-600 border-l-4 border-indigo-600' 
-                       : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-transparent'
-                   }`}
-                 >
-                   <div className="flex items-center">
-                     <item.icon className={`w-5 h-5 mr-3 ${activeTab === item.id ? 'text-indigo-600' : 'text-gray-400'}`} />
-                     {item.label}
-                   </div>
-                   {activeTab === item.id && <ChevronRight className="w-4 h-4" />}
-                 </button>
-               ))}
-               <div className="border-t border-gray-100 my-1"></div>
-               <button
-                 onClick={logout}
-                 className="w-full flex items-center px-6 py-4 text-sm font-medium text-red-500 hover:bg-red-50 transition-colors"
-               >
-                 <LogOut className="w-5 h-5 mr-3" />
-                 Logout
-               </button>
-             </div>
+          <aside className="hidden lg:block w-80 flex-shrink-0 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 overflow-hidden self-start sticky top-28">
+             <SidebarContent />
           </aside>
 
-          {/* Main Content Area */}
+          <AnimatePresence>
+            {isSidebarOpen && (
+              <>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-sm" />
+                <motion.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} className="fixed inset-y-0 left-0 w-80 bg-white dark:bg-gray-800 z-50 lg:hidden shadow-2xl overflow-y-auto">
+                  <div className="flex justify-end p-4 border-b">
+                     <button onClick={() => setIsSidebarOpen(false)}><X className="w-5 h-5" /></button>
+                  </div>
+                  <SidebarContent />
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
+
           <main className="flex-1 min-w-0">
              <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}
-                  initial={{ opacity: 0, x: 10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  transition={{ duration: 0.2 }}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 p-6 lg:p-10 min-h-[600px]"
                 >
-                  {renderContent()}
+                  {activeTab === 'profile' && <ProfileView />}
+                  {activeTab === 'addresses' && <AddressView />}
+                  {activeTab === 'orders' && <OrdersView />}
+                  {activeTab === 'wishlist' && <WishlistView />}
                 </motion.div>
              </AnimatePresence>
           </main>
